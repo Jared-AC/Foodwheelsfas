@@ -1,7 +1,9 @@
+import 'package:pn_fl_foody_delivery/theme/theme.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:pn_fl_foody_delivery/theme/theme.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -16,34 +18,48 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _confirmPasswordController = TextEditingController();
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+Future<void> _signUp() async {
+  if (_passwordController.text.trim() != _confirmPasswordController.text.trim()) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Las contraseñas no coinciden")),
+    );
+    return;
+  }
 
-  Future<void> _signUp() async {
+  try {
+    // Crear usuario con FirebaseAuth
+    UserCredential userCredential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      email: _emailController.text.trim(),
+      password: _passwordController.text.trim(),
+    );
 
-    if (_passwordController.text.trim() != _confirmPasswordController.text.trim()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Las contraseñas no coinciden")),
-      );
-      return;
-    }
+    // Obtener el usuario actual
+    User? user = userCredential.user;
 
+    if (user != null) {
+      // Guardar datos del usuario en Firestore
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+        'email': user.email,
+        'username': _usernameController.text.trim(),  // Guardamos el nombre de usuario
+        'phone': _phoneController.text.trim(),        // Guardamos el teléfono móvil (si lo deseas)
+      });
 
-    try {
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-      );
-
+      // Mostrar mensaje de éxito
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Registro exitoso")),
       );
 
+      // Redirigir al usuario a la pantalla de inicio de sesión
       Navigator.pushNamed(context, '/signin');
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: ${e.toString()}")),
-      );
     }
+  } catch (e) {
+    // Mostrar error
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Error: ${e.toString()}")),
+    );
   }
+}
+
 
   @override
   Widget build(BuildContext context) {
@@ -306,7 +322,7 @@ Widget confirmPasswordField() {
     );
   }
 
-   Widget socialBoxWidget(String image) {
+Widget socialBoxWidget(String image) {
     return Container(
       height: 50.0,
       width: 50.0,
@@ -335,4 +351,3 @@ Widget confirmPasswordField() {
     );
   }
 }
-

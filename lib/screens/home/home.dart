@@ -4,6 +4,8 @@ import 'package:iconify_flutter/icons/ep.dart';
 import 'package:iconify_flutter/icons/material_symbols.dart';
 import 'package:iconify_flutter/icons/typcn.dart';
 import 'package:pn_fl_foody_delivery/theme/theme.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 bool isOffline = true;
 
@@ -15,8 +17,30 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+   String _username = ""; // Valor por defecto
   final tabBarList = ["Nuevos pedidos", "Órdenes activas"];
 
+
+@override
+  void initState() {
+  super.initState();
+  _loadUserData(); // Llamamos a la función aquí
+}
+
+  
+  void _loadUserData() async {
+    
+  User? user = FirebaseAuth.instance.currentUser;
+  if (user != null) {
+    // Obtener el nombre de usuario desde Firestore
+    DocumentSnapshot snapshot = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+    String username = snapshot['username'];  // Asegúrate de que el campo 'username' exista en Firestore
+    
+    setState(() {
+      _username = username;
+    });
+  }
+}
   int selectedTabBar = 0;
 
   PageController pageController = PageController();
@@ -115,9 +139,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             widthSpace,
-            const Expanded(
+            Expanded(
               child: Text(
-                "Hola, Usuario",
+                "Hola $_username",
                 style: bold15White,
               ),
             ),
